@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="scroll-smooth">
+<head>
+    <meta charset="UTF-M">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análise Crepori | Para Aura Minerals</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <!-- Chosen Palette: Warm Neutrals with Amber/Blue accent -->
+    <!-- 
+        Application Structure Plan: 
+        A estrutura é um dashboard de "scrolling" temático. Começa com a navegação principal (Oportunidade, Técnica, Riscos) que funciona como "quick links" para as seções.
+        1.  Header: Título (agora com AURA MINERALS) e Navegação.
+        2.  Seção 'Oportunidade (Financeira)': Focada no "porquê". Mostra os KPIs financeiros (VPL, TIR), a falha de 2013 vs 2025 (a descoberta chave), e o potencial de exploração (o futuro). A interatividade aqui é a aba que compara as premissas de 2013 e 2025.
+        3.  Seção 'Análise Técnica': Focada no "o quê". Valida o ativo. Detalha os recursos, a geologia, e o processamento. O gráfico de recursos (Doughnut) e o fluxograma de processo HTML/CSS simplificam dados técnicos complexos.
+        4.  Seção 'Riscos & Próximos Passos': Focada no "e agora?". Apresenta a matriz de riscos (tabela HTML) e as recomendações (lista).
+        Esta estrutura foi escolhida para seguir a lógica de um investidor: Qual é a oportunidade? O ativo é real? Quais são os problemas? O que fazemos agora?
+    -->
+    <!-- 
+        Visualization & Content Choices:
+        - KPIs (VPL, TIR, etc.): HTML/Tailwind cards. Objetivo: Informar (Alto Impacto). Interação: N/A. Justificativa: Destaque imediato dos números mais importantes.
+        - Falha 2013 vs 2025: Abas interativas (JS). Objetivo: Comparar. Interação: Clique. Justificativa: Mostrar diretamente a discrepância que criou a oportunidade.
+        - Projeção de Exploração: Gráfico de Barras (Chart.js). Objetivo: Organizar/Comparar. Interação: Tooltip. Justificativa: Visualizar o recurso atual vs. o potencial necessário.
+        - Classificação de Recursos: Gráfico Doughnut (Chart.js). Objetivo: Informar (Proporção). Interação: Tooltip. Justificativa: Mostrar a baixa confiança (Inferido/Indicado) dos recursos atuais, justificando a necessidade de sondagem.
+        - Fluxograma CIL: HTML/Tailwind (Flexbox). Objetivo: Organizar (Processo). Interação: N/A. Justificativa: Mostrar a simplicidade do processo sem SVG.
+        - Matriz de Risco: Tabela HTML. Objetivo: Organizar. Interação: N/A. Justificativa: Formato padrão e claro para análise de risco.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4; 
+            color: #1c1917; 
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        nav button.active {
+            background-color: #f59e0b;
+            color: #422006;
+        }
+        nav button {
+            transition: all 0.2s ease-in-out;
+        }
+        section {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+        section.active {
+            display: block;
+            opacity: 1;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .tab-button.active {
+            border-bottom-color: #f59e0b;
+            color: #1c1917;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-neutral-900 text-white shadow-lg sticky top-0 z-50">
+        <nav class="container mx-auto px-6 py-4 flex flex-col md:flex-row justify-center items-center text-center">
+            <div>
+                <div class="text-2xl font-bold">
+                    <span class="text-amber-500">CREPORI</span> | Análise de Investimento
+                </div>
+                <div class="text-sm text-neutral-300 font-medium tracking-wide">
+                    Análise Confidencial para AURA MINERALS
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-6 md:p-12">
+        
+        <div class="flex space-x-4 justify-center mb-12 sticky top-[85px] z-40 bg-f8f7f4 py-4 border-b border-neutral-200" id="main-nav">
+            <button data-target="oportunidade" class="nav-button active bg-amber-500 text-amber-900 font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-amber-400">A Oportunidade</button>
+            <button data-target="tecnica" class="nav-button text-neutral-600 hover:text-neutral-900 font-medium py-2 px-4 rounded-lg hover:bg-neutral-200">Análise Técnica</button>
+            <button data-target="riscos" class="nav-button text-neutral-600 hover:text-neutral-900 font-medium py-2 px-4 rounded-lg hover:bg-neutral-200">Riscos & Recomendações</button>
+        </div>
+
+        <section id="oportunidade" class="space-y-8 active">
+            <div class="text-center">
+                <h1 class="text-3xl font-bold text-neutral-900 mb-2">A Oportunidade (Financeira)</h1>
+                <p class="text-lg text-neutral-600 max-w-3xl mx-auto">Uma reavaliação de 2025 revela um ativo de classe mundial subavaliado devido a uma falha crítica na análise original de 2013.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-green-600 text-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-sm font-medium text-green-100 uppercase tracking-wider">VPL (2025)</h3>
+                    <p class="text-3xl font-bold">USD 8,03 Bi</p>
+                </div>
+                <div class="bg-green-600 text-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-sm font-medium text-green-100 uppercase tracking-wider">TIR (2025)</h3>
+                    <p class="text-3xl font-bold">58,4%</p>
+                </div>
+                <div class="bg-neutral-800 text-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-sm font-medium text-neutral-300 uppercase tracking-wider">Teor de Ouro</h3>
+                    <p class="text-3xl font-bold">8,025 g/t</p>
+                </div>
+                <div class="bg-neutral-800 text-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-sm font-medium text-neutral-300 uppercase tracking-wider">AISC (Custo)</h3>
+                    <p class="text-3xl font-bold">USD 283/oz</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-md border border-neutral-200 space-y-4">
+                    <h2 class="text-2xl font-bold text-neutral-900">A Falha Crítica de 2013 vs. A Reavaliação de 2025</h2>
+                    <p class="text-neutral-700">O projeto foi considerado "inviável" em 2013 devido a um erro fatal no modelo financeiro: o teor médio (8,025 g/t) foi confundido com o teor de corte (1,010 g/t). A análise de 2025 corrige esse erro e atualiza os custos (CapEx/OpEx) e o preço do ouro.</p>
+                    
+                    <div class="border-b border-neutral-300">
+                        <nav class="-mb-px flex space-x-6" id="premise-tabs">
+                            <button data-target="premise-2025" class="tab-button active whitespace-nowrap py-3 px-1 border-b-2 font-medium text-lg text-neutral-800 border-amber-500">
+                                Premissas 2025 (Corrigidas)
+                            </button>
+                            <button data-target="premise-2013" class="tab-button whitespace-nowrap py-3 px-1 border-b-2 font-medium text-lg text-neutral-500 border-transparent hover:text-neutral-700 hover:border-neutral-300">
+                                Premissas 2013 (Falhas)
+                            </button>
+                        </nav>
+                    </div>
+
+                    <div id="premise-2025" class="tab-content active mt-6">
+                        <ul class="space-y-3">
+                            <li class="flex flex-col items-start sm:flex-row sm:justify-between sm:items-center text-lg">
+                                <span class="font-semibold text-neutral-800">Teor de Alimentação:</span>
+                                <span class="font-bold text-green-600 bg-green-100 px-3 py-1 rounded-full mt-1 sm:mt-0 sm:ml-2">8,025 g/t</span>
+                            </li>
+                            <li class="flex flex-col items-start sm:flex-row sm:justify-between sm:items-center text-lg">
+                                <span class="font-semibold text-neutral-800">CapEx:</span>
+                                <span class="font-bold text-neutral-900 mt-1 sm:mt-0 sm:ml-2">USD 760 Milhões</span>
+                            </li>
+                            <li class="flex flex-col items-start sm:flex-row sm:justify-between sm:items-center text-lg">
+                                <span class="font-semibold text-neutral-800">Preço do Ouro:</span>
+                                <span class="font-bold text-neutral-900 mt-1 sm:mt-0 sm:ml-2">USD 3.800/oz</span>
+                            </li>
+                            <li class="flex flex-col items-start sm:flex-row sm:justify-between sm:items-center text-lg">
+                                <span class="font-semibold text-neutral-800">Resultado (TIR):</span>
+                                <span class="font-bold text-green-600 text-xl mt-1 sm:mt-0 sm:ml-2">58,4%</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div id="premise-2013" class="tab-content mt-6">
+                        <ul class="space-y-3">
+                            <li class="flex flex-col items-start sm:flex-row sm:justify-between sm:items-center text-lg">
+                                <span class="font-semibold text-neutral-800">Teor de Alimentação:</span>
+                                <span class="font-bold text-red-600 bg-red-100 px-3 py-1 rounded-full mt-1 sm:mt-0 sm:ml-2">1,010 g/t (Errado)</span>
+                            </li>
+                            <li class="flex flex-col items-start sm:flex-row sm:justify-between sm:items-center text-lg">
+                                <span class="font-semibold text-neutral-800">CapEx:</span>
+                                <span class="font-bold text-neutral-900 mt-1 sm:mt-0 sm:ml-2">USD 351 Milhões</span>
+                            </li>
+                            <li class="flex flex-col items-start sm:flex-row sm:justify-between sm:items-center text-lg">
+                                <span class="font-semibold text-neutral-800">Preço do Ouro:</span>
+                                <span class="font-bold text-neutral-900 mt-1 sm:mt-0 sm:ml-2">USD 1.200/oz</span>
+                            </li>
+                            <li class="flex flex-col items-start sm:flex-row sm:justify-between sm:items-center text-lg">
+                                <span class="font-semibold text-neutral-800">Resultado (TIR):</span>
+                                <span class="font-bold text-red-600 text-xl mt-1 sm:mt-0 sm:ml-2">3,7%</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow-md border border-neutral-200 space-y-4">
+                    <h2 class="text-2xl font-bold text-neutral-900">Projeção de Exploração e Recursos</h2>
+                    <p class="text-neutral-700">O projeto possui 1,3 Milhões de onças em recursos estimados. A produção anual planejada de 504 mil onças implica uma vida útil curta (aprox. 2,6 anos), tornando a próxima fase de exploração crítica.</p>
+                    <p class="text-neutral-700">O programa de sondagem "infill" recomendado não visa apenas confirmar os recursos, mas expandi-los significativamente. Este gráfico ilustra o recurso atual em comparação com um alvo de exploração potencial, que é fundamental para estender a vida útil da mina e justificar o CapEx.</p>
+                    <div class="chart-container">
+                        <canvas id="chartExploracao"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        
+        <section id="tecnica" class="space-y-8">
+            <div class="text-center">
+                <h1 class="text-3xl font-bold text-neutral-900 mb-2">Análise Técnica</h1>
+                <p class="text-lg text-neutral-600 max-w-3xl mx-auto">Uma análise dos fundamentos geológicos, de recursos e de processamento que sustentam o potencial do projeto.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-md border border-neutral-200 space-y-4">
+                    <h2 class="text-2xl font-bold text-neutral-900">Recursos Minerais e Geologia</h2>
+                    <p class="text-neutral-700">O modelo geológico de 2013 é sólido (veios de quartzo auríferos). A amostragem (QA/QC) foi bem executada para a época, indicando dados confiáveis.</p>
+                    <p class="text-neutral-700">A estimativa de recursos de 2013 (1,3 Moz) utilizou Krigagem Ordinária, um método padrão. No entanto, ela não segue os padrões internacionais (NI 43-101/JORC) e a densidade da amostragem é insuficiente, classificando a maior parte dos recursos como Indicado ou Inferido. Isso representa uma <strong class="text-blue-600">fraqueza a ser resolvida (Ponto a Desenvolver)</strong>, não uma falha fatal.</p>
+                    <div class="chart-container" style="height: 300px; max-height: 350px;">
+                        <canvas id="chartRecursos"></canvas>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow-md border border-neutral-200 space-y-4">
+                    <h2 class="text-2xl font-bold text-neutral-900">Lavra e Processamento</h2>
+                    <p class="text-neutral-700">A metodologia de lavra (subterrânea para minério primário, céu aberto para oxidado) é conceitualmente correta, mas carece de um estudo geotécnico detalhado, que é um <strong class="text-amber-600">risco técnico</strong> a ser mitigado.</p>
+                    <p class="text-neutral-700">O maior ponto forte técnico é o processamento. Testes metalúrgicos preliminares indicaram uma <strong class="text-green-600">recuperação de 93%</strong> para o minério sulfetado através de um fluxograma CIL (Carbon-in-Leach) convencional. Isso reduz significativamente o risco tecnológico.</p>
+                    
+                    <h3 class="text-lg font-semibold text-neutral-800 pt-4">Fluxograma de Processo (CIL Simplificado)</h3>
+                    <div class="flex flex-col md:flex-row flex-wrap items-center justify-center gap-2">
+                        <div class="text-center p-3 bg-neutral-100 rounded-lg w-full md:w-auto">
+                            <span class="text-sm font-medium">Britagem & Moagem</span>
+                        </div>
+                        <div class="text-xl text-amber-600 transform rotate-90 md:rotate-0">→</div>
+                        <div class="text-center p-3 bg-neutral-100 rounded-lg w-full md:w-auto">
+                            <span class="text-sm font-medium">Lixiviação (CIL)</span>
+                        </div>
+                        <div class="text-xl text-amber-600 transform rotate-90 md:rotate-0">→</div>
+                        <div class="text-center p-3 bg-neutral-100 rounded-lg w-full md:w-auto">
+                            <span class="text-sm font-medium">Eluição & Fundição</span>
+                        </div>
+                        <div class="text-xl text-amber-600 transform rotate-90 md:rotate-0">→</div>
+                        <div class="text-center p-3 bg-green-100 rounded-lg w-full md:w-auto">
+                            <span class="text-sm font-bold text-green-700">Ouro (93% Rec.)</span>
+                        </div>
+                    </div>
+                    <p class="text-neutral-700 pt-4"><strong class="text-blue-600">Ponto a Desenvolver:</strong> Testes em escala piloto são necessários para confirmar a recuperação e otimizar o design da planta para um Estudo de Viabilidade completo.</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md border border-neutral-200 space-y-4">
+                    <h2 class="text-2xl font-bold text-neutral-900">Vida Útil e Potencial de Exploração</h2>
+                    <p class="text-neutral-700">Com base na produção anual planejada de <strong class="text-neutral-900">504.000 onças</strong> e nos recursos atuais estimados em <strong class="text-neutral-900">1,3 Milhões de onças</strong>, a vida útil da mina (LOM) implicíta é de aproximadamente <strong class="text-amber-600">2,6 anos</strong>.</p>
+                    <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg">
+                        <p class="font-bold text-amber-800">Contexto Chave</p>
+                        <p class="text-amber-700 text-sm">Esta é uma estimativa inicial. Os recursos atuais são majoritariamente "Indicados" e "Inferidos". A próxima fase de exploração é projetada especificamente para converter e expandir significativamente esses recursos em "Reservas Provadas/Prováveis", estendendo a vida útil da mina.</p>
+                    </div>
+                    <p class="text-neutral-700 font-semibold pt-4">Próximos Passos (Técnica/Exploração):</p>
+                    <ul class="list-disc list-inside text-neutral-700 space-y-1 text-sm">
+                        <li>Revalidação da estimativa de recursos para padrão NI 43-101.</li>
+                        <li>Execução de um programa de sondagem "infill" para converter recursos em reservas.</li>
+                        <li>Realização de um Estudo Geotécnico detalhado para a mina subterrânea.</li>
+                        <li>Condução de testes metalúrgicos em escala piloto.</li>
+                        <li>Integração de tudo em um Estudo de Viabilidade (Feasibility Study) completo.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+        
+        <section id="riscos" class="space-y-8">
+            <div class="text-center">
+                <h1 class="text-3xl font-bold text-neutral-900 mb-2">Riscos & Recomendações</h1>
+                <p class="text-lg text-neutral-600 max-w-3xl mx-auto">Uma visão clara dos desafios operacionais, legais e ambientais, e o plano de ação recomendado para mitigá-los.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-md border border-neutral-200">
+                    <h2 class="text-2xl font-bold text-neutral-900 mb-6">Matriz de Riscos Principais</h2>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-neutral-200">
+                            <thead class="bg-neutral-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-bold text-neutral-600 uppercase tracking-wider">Categoria</th>
+                                    <th class="px-6 py-3 text-left text-xs font-bold text-neutral-600 uppercase tracking-wider">Risco</th>
+                                    <th class="px-6 py-3 text-left text-xs font-bold text-neutral-600 uppercase tracking-wider">Nível</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-neutral-200">
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 inline-flex text-sm font-semibold rounded-full bg-red-100 text-red-800">Ambiental</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-neutral-800 font-medium">Licenciamento (EIA/RIMA)</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600 font-bold">Alto</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 inline-flex text-sm font-semibold rounded-full bg-blue-100 text-blue-800">Técnico</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-neutral-800 font-medium">Ausência de Estudo de Viabilidade</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600 font-bold">Alto</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 inline-flex text-sm font-semibold rounded-full bg-amber-100 text-amber-800">Operacional</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-neutral-800 font-medium">Infraestrutura (Energia e Acesso)</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-amber-600 font-bold">Médio</td>
+                                </div>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 inline-flex text-sm font-semibold rounded-full bg-amber-100 text-amber-800">Financeiro</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-neutral-800 font-medium">Escalonamento de Custos (CapEx)</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-amber-600 font-bold">Médio</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 inline-flex text-sm font-semibold rounded-full bg-green-100 text-green-800">Legal</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-neutral-800 font-medium">Confirmação de Titularidade</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-green-600 font-bold">Baixo (Resolvido)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm text-neutral-600 mt-4">O risco legal (titularidade) foi recentemente resolvido em juízo, destravando o projeto. O licenciamento ambiental (EIA/RIMA) é agora o caminho crítico e o principal ponto de atenção.</p>
+                </div>
+
+                <div class="bg-blue-900 text-white p-6 rounded-lg shadow-lg">
+                    <h2 class="text-2xl font-bold text-white mb-6">Recomendações Estratégicas (Plano de Ação)</h2>
+                    <p class="text-blue-100 mb-6">A recomendação é <strong class="text-green-300">POSITIVA</strong> para avançar, condicionada a uma execução impecável em duas frentes paralelas e imediatas:</p>
+                    <div class="space-y-5">
+                        <div>
+                            <h3 class="text-lg font-semibold text-white flex items-center">
+                                <span class="flex-shrink-0 w-8 h-8 bg-blue-700 rounded-full flex items-center justify-center mr-3 font-bold">1</span>
+                                Frente Técnica & Exploração
+                            </h3>
+                            <ul class="list-disc list-inside text-blue-100 mt-2 ml-6 space-y-1">
+                                <li>Contratar consultoria independente para revalidar recursos (Padrão NI 43-101).</li>
+                                <li>Iniciar programa de sondagem "infill" para converter recursos em reservas.</li>
+                                <li>Completar um Estudo de Viabilidade (Feasibility Study) bancável.</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-white flex items-center">
+                                <span class="flex-shrink-0 w-8 h-8 bg-blue-700 rounded-full flex items-center justify-center mr-3 font-bold">2</span>
+                                Frente Socioambiental & Legal
+                            </h3>
+                            <ul class="list-disc list-inside text-blue-100 mt-2 ml-6 space-y-1">
+                                <li>Contratar a melhor consultoria ambiental para iniciar o EIA/RIMA imediatamente.</li>
+                                <li>Realizar auditoria legal final para confirmar o "clear title".</li>
+                                <li>Desenvolver um plano de engajamento com stakeholders locais e regionais.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-8 mt-12 border-t border-neutral-200">
+        <p class="text-sm text-neutral-500">Relatório Confidencial de Due Diligence | 8 de Novembro de 2025</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            let chartComparacaoInstance = null;
+            let chartExploracaoInstance = null;
+            let chartRecursosInstance = null;
+
+            const chartData = {
+                comparacao: {
+                    labels: ['2013 (Falha)', '2025 (Corrigida)'],
+                    datasets: [
+                        {
+                            label: 'Teor (g/t)',
+                            data: [1.01, 8.025],
+                            backgroundColor: '#3b82f6',
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'TIR (%)',
+                            data: [3.7, 58.4],
+                            backgroundColor: '#16a34a',
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                exploracao: {
+                    labels: ['Produção Anual (Base)', 'Recursos Atuais (Estimados)', 'Alvo de Exploração (Projeção)'],
+                    datasets: [{
+                        label: 'Milhões de Onças (Oz)',
+                        data: [0.504, 1.3, 2.5],
+                        backgroundColor: [
+                            '#f97316',
+                            '#3b82f6',
+                            '#22c55e'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                recursos: {
+                    labels: ['Recursos Indicados', 'Recursos Inferidos', 'Recursos Medidos'],
+                    datasets: [{
+                        data: [45, 40, 15], 
+                        backgroundColor: [
+                            '#3b82f6', 
+                            '#60a5fa', 
+                            '#bfdbfe'  
+                        ],
+                        borderColor: '#f8f7f4',
+                        borderWidth: 4
+                    }]
+                }
+            };
+
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            font: {
+                                family: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif"
+                            }
+                        }
+                    },
+                    tooltip: {
+                        enabled: true,
+                        mode: 'index',
+                        intersect: false,
+                        titleFont: { family: "system-ui" },
+                        bodyFont: { family: "system-ui" }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { family: "system-ui" } }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#e5e7eb' },
+                        ticks: { font: { family: "system-ui" } }
+                    }
+                }
+            };
+
+            Chart.defaults.font.family = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif";
+
+            function initOportunidadeCharts() {
+                if (!chartComparacaoInstance) {
+                    const ctxComparacao = document.getElementById('chartComparacao')?.getContext('2d');
+                    if (ctxComparacao) {
+                        chartComparacaoInstance = new Chart(ctxComparacao, {
+                            type: 'bar',
+                            data: chartData.comparacao,
+                            options: { ...chartOptions, scales: {
+                                x: { grid: { display: false } },
+                                y: { type: 'linear', position: 'left', title: { display: true, text: 'Teor (g/t)' } },
+                                y1: { type: 'linear', position: 'right', title: { display: true, text: 'TIR (%)' }, grid: { drawOnChartArea: false } }
+                            }}
+                        });
+                    }
+                }
+                if (!chartExploracaoInstance) {
+                    const ctxExploracao = document.getElementById('chartExploracao')?.getContext('2d');
+                    if (ctxExploracao) {
+                        chartExploracaoInstance = new Chart(ctxExploracao, {
+                            type: 'bar',
+                            data: chartData.exploracao,
+                            options: { ...chartOptions, plugins: { legend: { display: false } } }
+                        });
+                    }
+                }
+            }
+
+            function initTecnicaCharts() {
+                if (!chartRecursosInstance) {
+                    const ctxRecursos = document.getElementById('chartRecursos')?.getContext('2d');
+                    if (ctxRecursos) {
+                        chartRecursosInstance = new Chart(ctxRecursos, {
+                            type: 'doughnut',
+                            data: chartData.recursos,
+                            options: { 
+                                responsive: true, 
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: {
+                                        position: 'bottom',
+                                        labels: {
+                                            font: {
+                                                family: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+            
+            function setupNavigation() {
+                const navButtons = document.querySelectorAll('#main-nav button');
+                const sections = document.querySelectorAll('main section');
+
+                navButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const targetId = button.getAttribute('data-target');
+                        const targetSection = document.getElementById(targetId);
+
+                        navButtons.forEach(btn => btn.classList.remove('active', 'bg-amber-500', 'text-amber-900', 'font-semibold', 'shadow-md'));
+                        navButtons.forEach(btn => btn.classList.add('text-neutral-600', 'hover:text-neutral-900', 'font-medium', 'hover:bg-neutral-200'));
+                        
+                        button.classList.add('active', 'bg-amber-500', 'text-amber-900', 'font-semibold', 'shadow-md');
+                        button.classList.remove('text-neutral-600', 'hover:text-neutral-900', 'font-medium', 'hover:bg-neutral-200');
+
+                        sections.forEach(section => section.classList.remove('active'));
+                        if (targetSection) {
+                            targetSection.classList.add('active');
+                        }
+
+                        switch (targetId) {
+                            case 'oportunidade':
+                                initOportunidadeCharts();
+                                break;
+                            case 'tecnica':
+                                initTecnicaCharts();
+                                break;
+                        }
+                    });
+                });
+            }
+
+            function setupTabs() {
+                const tabContainers = document.querySelectorAll('#premise-tabs');
+                
+                tabContainers.forEach(container => {
+                    const tabButtons = container.querySelectorAll('.tab-button');
+                    
+                    tabButtons.forEach(button => {
+                        button.addEventListener('click', () => {
+                            const targetId = button.getAttribute('data-target');
+                            const targetContent = document.getElementById(targetId);
+
+                            if (!targetContent) return;
+
+                            const contentParent = targetContent.parentElement;
+                            
+                            tabButtons.forEach(btn => {
+                                btn.classList.remove('active', 'border-amber-500', 'text-neutral-800');
+                                btn.classList.add('text-neutral-500', 'border-transparent', 'hover:text-neutral-700', 'hover:border-neutral-300');
+                            });
+                            
+                            button.classList.add('active', 'border-amber-500', 'text-neutral-800');
+                            button.classList.remove('text-neutral-500', 'border-transparent', 'hover:text-neutral-700', 'hover:border-neutral-300');
+                            
+                            contentParent.querySelectorAll('.tab-content').forEach(content => {
+                                content.classList.remove('active');
+                            });
+                            
+                            targetContent.classList.add('active');
+                        });
+                    });
+                });
+            }
+
+            setupNavigation();
+            setupTabs();
+            
+            initOportunidadeCharts();
+        });
+    </script>
+</body>
+</html>
